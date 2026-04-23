@@ -688,7 +688,7 @@ async function runSearch(q) {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error('API error');
     const data = await res.json();
     allResults = data.results || [];
@@ -698,9 +698,12 @@ async function runSearch(q) {
     document.getElementById('query-time').textContent = `${ms}ms`;
     renderResults();
   } catch {
-    // Backend not running — fall back to mock
-    useMock = true;
-    runSearch(q);
+    // Backend not running — fall back to mock - localhost
+    // useMock = true;
+    // runSearch(q);
+
+    console.log("Search API error:", err.message);
+    showError();
   }
 }
 
@@ -815,9 +818,15 @@ async function triggerReindex() {
     hideToast();
     showToast(`index complete — ${data.file_count} files`, 2200);
   } catch {
+    
+    // hideToast();
+    // showToast('backend offline (running in demo mode)', 2400);
+    // useMock = true;
+
+    console.log("Reindex error:", err.message);
     hideToast();
-    showToast('backend offline (running in demo mode)', 2400);
-    useMock = true;
+    showToast('re-index failed — check Render logs', 2400);
+
   } finally {
     btn.classList.remove('spinning');
     btn.disabled = false;
