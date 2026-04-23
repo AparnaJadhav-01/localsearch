@@ -9,7 +9,7 @@
 
 ## 📸 Demo
 
-> **Live demo →** [https://localsearch-xxxx.onrender.com](https://localsearch-xxxx.onrender.com)
+> **Live demo →** [[https://localsearch-xxxx.onrender.com](https://localsearch-98sm.onrender.com/)]
 > *(May take 20–30 seconds to wake up on first load — free tier)*
 
 Search across `.txt`, `.md`, `.pdf`, and `.docx` files with relevance ranking, keyword highlighting, and boolean query support — all from a clean browser UI.
