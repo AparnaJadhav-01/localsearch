@@ -579,7 +579,10 @@
 /* ─────────────────────────────────────────────
    Config
 ───────────────────────────────────────────── */
-const API_BASE = 'http://localhost:5000';
+//localhost
+// const API_BASE = 'http://localhost:5000';
+const API_BASE = '';
+
 const DEBOUNCE_MS = 280;
 
 /* ─────────────────────────────────────────────
@@ -697,7 +700,7 @@ async function runSearch(q) {
     const ms = Math.round(performance.now() - t0);
     document.getElementById('query-time').textContent = `${ms}ms`;
     renderResults();
-  } catch {
+  } catch(err) {
     // Backend not running — fall back to mock - localhost
     // useMock = true;
     // runSearch(q);
@@ -817,8 +820,9 @@ async function triggerReindex() {
     document.getElementById('last-indexed').textContent = 'just now';
     hideToast();
     showToast(`index complete — ${data.file_count} files`, 2200);
-  } catch {
-    
+  } catch(err) {
+    //localhost
+
     // hideToast();
     // showToast('backend offline (running in demo mode)', 2400);
     // useMock = true;

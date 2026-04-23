@@ -163,7 +163,7 @@ if __name__ == "__main__":
     else:
         print(f"  Index ready: {stats['file_count']} files loaded.\n")
 
-# Running on local
+# Running on localhost
 # app.run(host="127.0.0.1", port=5000, debug=False)
 
 # Render
