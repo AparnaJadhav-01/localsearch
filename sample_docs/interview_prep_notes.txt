@@ -1,0 +1,229 @@
+Interview Preparation Notes
+============================
+Last Updated: January 2025
+
+
+SECTION 1 — DATA STRUCTURES QUICK REVIEW
+------------------------------------------
+
+Arrays & Strings:
+  - Two pointer technique: use for sorted arrays, palindromes
+  - Sliding window: use for subarray/substring problems
+  - Common ops: O(1) access, O(n) search, O(n) insert/delete
+
+Linked List:
+  - Fast/slow pointer: detect cycle, find middle
+  - Reverse in-place: keep prev, curr, next pointers
+  - Merge sorted lists: use dummy head node
+
+Stack & Queue:
+  - Stack: LIFO — used in DFS, bracket matching, undo/redo
+  - Queue: FIFO — used in BFS, scheduling
+  - Monotonic stack: next greater element type problems
+
+HashMap / HashSet:
+  - O(1) average insert, delete, lookup
+  - Use for: frequency count, seen elements, anagrams
+  - Python: dict and set, Java: HashMap/HashSet
+
+Trees:
+  - Binary Tree traversals: inorder (L-Root-R), preorder, postorder
+  - BST property: left < root < right
+  - Height of balanced tree: O(log n)
+  - BFS (level order): use a queue
+
+Heap / Priority Queue:
+  - Min-heap: smallest element at top
+  - Python: heapq module (min-heap by default, negate for max-heap)
+  - Use for: top K elements, merge K sorted lists, Dijkstra
+
+Graph:
+  - Representations: adjacency list (sparse), adjacency matrix (dense)
+  - BFS: shortest path in unweighted graph
+  - DFS: cycle detection, topological sort, connected components
+  - Dijkstra: shortest path in weighted graph (no negative edges)
+
+Trie:
+  - Prefix tree for string problems
+  - O(m) search where m = word length
+  - Use for: autocomplete, word search, IP routing
+
+
+SECTION 2 — ALGORITHM PATTERNS
+---------------------------------
+
+1. Sliding Window
+   When: contiguous subarray/substring with condition
+   Template:
+     left = 0
+     for right in range(len(arr)):
+         window.add(arr[right])
+         while window violates condition:
+             window.remove(arr[left])
+             left += 1
+         update answer
+
+2. Two Pointers
+   When: sorted array, pair sum, palindrome
+   Template:
+     left, right = 0, len(arr)-1
+     while left < right:
+         if condition: return
+         elif too small: left += 1
+         else: right -= 1
+
+3. Binary Search
+   When: sorted array, search for boundary
+   Template:
+     lo, hi = 0, len(arr)-1
+     while lo <= hi:
+         mid = (lo + hi) // 2
+         if arr[mid] == target: return mid
+         elif arr[mid] < target: lo = mid + 1
+         else: hi = mid - 1
+
+4. BFS Template
+     from collections import deque
+     q = deque([start])
+     visited = {start}
+     while q:
+         node = q.popleft()
+         for neighbor in graph[node]:
+             if neighbor not in visited:
+                 visited.add(neighbor)
+                 q.append(neighbor)
+
+5. Dynamic Programming (DP)
+   When: optimization, counting, overlapping subproblems
+   Steps: define state → base case → transition → answer
+   Common: 0/1 knapsack, longest common subsequence, coin change
+
+
+SECTION 3 — COMPLEXITY CHEAT SHEET
+-------------------------------------
+
+O(1)      Hash table lookup, array access
+O(log n)  Binary search, balanced BST
+O(n)      Linear scan, BFS/DFS
+O(n log n) Merge sort, heap sort
+O(n^2)    Bubble/insertion sort, nested loops
+O(2^n)    Subsets, recursive fibonacci
+O(n!)     Permutations
+
+Space Complexity:
+  Recursive DFS: O(h) where h = tree height
+  BFS: O(w) where w = max width of tree
+
+
+SECTION 4 — SYSTEM DESIGN FRAMEWORK
+--------------------------------------
+
+Step 1: Clarify Requirements (5 min)
+  - Functional: what does the system do?
+  - Non-functional: scale, latency, availability, consistency?
+  - Constraints: how many users, QPS, data size?
+
+Step 2: Capacity Estimation
+  - DAU, QPS, storage per day, bandwidth
+  - Example: 10M DAU, 100 QPS read, 10 QPS write
+
+Step 3: High Level Design
+  - Draw: client → load balancer → API servers → DB
+  - Identify main components and data flow
+
+Step 4: Database Design
+  - SQL vs NoSQL: SQL for consistency, NoSQL for scale/flexibility
+  - Schema: key tables and relationships
+  - Indexing: on frequently queried columns
+
+Step 5: Deep Dive
+  - Pick 1-2 interesting components to detail
+  - Caching strategy (Redis, CDN)
+  - Scaling (horizontal scaling, sharding)
+  - Message queues for async processing
+
+Step 6: Address Bottlenecks
+  - Single points of failure → add redundancy
+  - Database → add read replicas, cache
+  - API servers → auto-scaling
+  - Global users → CDN, multi-region
+
+
+SECTION 5 — COMMON SYSTEM DESIGN TOPICS
+-----------------------------------------
+
+URL Shortener (like bit.ly):
+  - Hash function to generate short code
+  - DB: (short_code, long_url, created_at, expiry)
+  - Cache: 80/20 rule — cache top 20% URLs
+  - Redirect: 301 (permanent) vs 302 (temporary)
+
+Rate Limiter:
+  - Token bucket or sliding window algorithm
+  - Store in Redis: user_id → request count + timestamp
+  - Distributed: use Redis atomic operations
+
+Search Engine:
+  - Inverted index: word → list of documents
+  - TF-IDF for ranking (exactly what LocalSearch uses!)
+  - Crawling → parsing → indexing → serving
+
+Chat Application:
+  - WebSocket for real-time bidirectional communication
+  - Message queue (Kafka) for delivery guarantees
+  - DB: store messages with sender, receiver, timestamp
+
+File Storage (like Dropbox):
+  - Chunk files into 4MB blocks
+  - Hash each block — only upload changed blocks (dedup)
+  - Metadata DB + object storage (S3) for file data
+  - Sync engine with conflict resolution
+
+
+SECTION 6 — BEHAVIORAL QUESTIONS (STAR Method)
+-------------------------------------------------
+
+Structure: Situation → Task → Action → Result
+
+Common Questions:
+  1. Tell me about a time you faced a technical challenge.
+  2. Describe a time you disagreed with a teammate.
+  3. How do you handle tight deadlines?
+  4. Tell me about a project you're most proud of.
+  5. Describe a failure and what you learned.
+
+Sample Answer Template:
+  "In my current role at Acme, we faced [Situation].
+   I was responsible for [Task].
+   I [Action: specific steps I took].
+   As a result, [Result: measurable outcome]."
+
+Tips:
+  - Be specific — names, numbers, timelines
+  - Take credit where due, give credit to team
+  - Always end with what you learned
+
+
+SECTION 7 — COMPANIES TO APPLY (2025)
+----------------------------------------
+
+Target Companies:
+  - Oracle India (OCI / Cloud product teams) — ★ High priority
+  - Anthropic / OpenAI (AI infra) — stretch goal
+  - Atlassian — good WLB
+  - Thoughtworks — good for consultancy experience
+  - Freshworks — product company, India base
+  - Razorpay / PhonePe — fintech, growing fast
+  - Swiggy / Zomato — good tech culture
+  - Microsoft India — Azure / Teams teams
+
+Application Tracker:
+  - Target: 30 applications in January
+  - Follow up after 7 days if no response
+  - Referrals > direct apply whenever possible
+
+Resume Tips:
+  - Keep to 1 page
+  - Quantify everything: "reduced latency by 40%" not "improved performance"
+  - Match keywords from job description
+  - Put most impressive project first

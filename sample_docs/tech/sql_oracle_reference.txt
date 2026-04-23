@@ -1,0 +1,200 @@
+SQL & Oracle Database — Quick Reference
+========================================
+
+SECTION 1 — SQL BASICS
+------------------------
+
+SELECT Syntax:
+  SELECT column1, column2
+  FROM table_name
+  WHERE condition
+  GROUP BY column1
+  HAVING aggregate_condition
+  ORDER BY column1 DESC
+  FETCH FIRST 10 ROWS ONLY;   -- Oracle syntax for LIMIT
+
+Joins:
+  INNER JOIN  — only matching rows from both tables
+  LEFT JOIN   — all rows from left, matching from right (NULL if no match)
+  RIGHT JOIN  — all rows from right, matching from left
+  FULL JOIN   — all rows from both, NULLs where no match
+  CROSS JOIN  — cartesian product (every row x every row)
+
+Example:
+  SELECT e.name, d.department_name
+  FROM employees e
+  LEFT JOIN departments d ON e.dept_id = d.id
+  WHERE e.status = 'ACTIVE'
+  ORDER BY e.name;
+
+
+SECTION 2 — ORACLE-SPECIFIC SYNTAX
+-------------------------------------
+
+Dual Table (Oracle pseudo-table):
+  SELECT SYSDATE FROM DUAL;
+  SELECT 1+1 FROM DUAL;
+
+Date Functions:
+  SYSDATE                          -- current date and time
+  SYSTIMESTAMP                     -- with timezone
+  ADD_MONTHS(SYSDATE, 3)           -- add 3 months
+  MONTHS_BETWEEN(date1, date2)     -- difference in months
+  TRUNC(SYSDATE, 'MM')             -- first day of current month
+  TO_DATE('2025-01-15', 'YYYY-MM-DD')
+  TO_CHAR(SYSDATE, 'DD-MON-YYYY HH24:MI:SS')
+
+String Functions:
+  UPPER(str), LOWER(str), INITCAP(str)
+  SUBSTR(str, start, length)
+  INSTR(str, 'search')
+  TRIM(str), LTRIM(str), RTRIM(str)
+  LENGTH(str)
+  REPLACE(str, 'old', 'new')
+  CONCAT(str1, str2)   or   str1 || str2
+
+NULL Handling:
+  NVL(column, default_value)
+  NVL2(column, not_null_val, null_val)
+  NULLIF(expr1, expr2)
+  COALESCE(val1, val2, val3)   -- first non-null
+
+
+SECTION 3 — WINDOW FUNCTIONS
+-------------------------------
+
+ROW_NUMBER() — unique row number per partition
+  SELECT name, salary,
+         ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rank
+  FROM employees;
+
+RANK() — rank with gaps for ties
+DENSE_RANK() — rank without gaps
+
+LAG / LEAD — access previous/next row value
+  SELECT name, salary,
+         LAG(salary) OVER (ORDER BY hire_date) AS prev_salary,
+         LEAD(salary) OVER (ORDER BY hire_date) AS next_salary
+  FROM employees;
+
+SUM / AVG with OVER:
+  SELECT name, salary,
+         SUM(salary) OVER (PARTITION BY dept_id) AS dept_total,
+         AVG(salary) OVER () AS company_avg
+  FROM employees;
+
+
+SECTION 4 — COMMON TABLE EXPRESSIONS (CTEs)
+---------------------------------------------
+
+WITH dept_summary AS (
+  SELECT dept_id, COUNT(*) AS headcount, AVG(salary) AS avg_sal
+  FROM employees
+  GROUP BY dept_id
+),
+high_value_depts AS (
+  SELECT dept_id FROM dept_summary WHERE avg_sal > 80000
+)
+SELECT e.name, e.salary
+FROM employees e
+JOIN high_value_depts h ON e.dept_id = h.dept_id;
+
+
+SECTION 5 — DDL OPERATIONS
+-----------------------------
+
+Create Table:
+  CREATE TABLE employees (
+    id          NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        VARCHAR2(100) NOT NULL,
+    email       VARCHAR2(200) UNIQUE,
+    dept_id     NUMBER REFERENCES departments(id),
+    hire_date   DATE DEFAULT SYSDATE,
+    salary      NUMBER(10,2),
+    status      VARCHAR2(20) DEFAULT 'ACTIVE'
+  );
+
+Add/Modify Column:
+  ALTER TABLE employees ADD phone VARCHAR2(20);
+  ALTER TABLE employees MODIFY name VARCHAR2(200);
+  ALTER TABLE employees DROP COLUMN phone;
+
+Create Index:
+  CREATE INDEX idx_emp_dept ON employees(dept_id);
+  CREATE UNIQUE INDEX idx_emp_email ON employees(email);
+
+Sequences (Oracle):
+  CREATE SEQUENCE emp_seq START WITH 1 INCREMENT BY 1;
+  INSERT INTO employees (id, name) VALUES (emp_seq.NEXTVAL, 'Alice');
+
+
+SECTION 6 — PERFORMANCE TIPS
+-------------------------------
+
+Use EXPLAIN PLAN:
+  EXPLAIN PLAN FOR
+  SELECT * FROM employees WHERE dept_id = 10;
+
+  SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+Index Usage Tips:
+  - Avoid functions on indexed columns in WHERE clause
+    BAD:  WHERE UPPER(name) = 'ALICE'
+    GOOD: WHERE name = 'Alice'  (if data is stored in proper case)
+
+  - Use bind variables to avoid hard parsing
+    BAD:  WHERE id = 1234
+    GOOD: WHERE id = :emp_id
+
+  - For large tables, consider partitioning
+
+Useful System Views:
+  SELECT * FROM USER_TABLES;         -- your tables
+  SELECT * FROM USER_INDEXES;        -- your indexes
+  SELECT * FROM USER_CONSTRAINTS;    -- your constraints
+  SELECT * FROM V$SESSION;           -- active sessions (DBA)
+  SELECT * FROM V$SQL;               -- SQL in shared pool (DBA)
+
+
+SECTION 7 — ORACLE AUTONOMOUS DATABASE NOTES
+----------------------------------------------
+
+Connection:
+  - Download Wallet from OCI Console (Autonomous DB > DB Connection)
+  - Extract wallet zip to a folder
+  - Set TNS_ADMIN environment variable to wallet folder path
+  - Connect string: user/password@dbname_high (or _medium, _low)
+
+Wallet Setup:
+  TNS_ADMIN=C:\wallet\mydb
+  sqlplus admin/MyPassword123@mydb_high
+
+Python Connection (cx_Oracle):
+  import cx_Oracle
+  cx_Oracle.init_oracle_client(lib_dir="C:/oracle/instantclient")
+  conn = cx_Oracle.connect("admin", "password", "mydb_high")
+  cursor = conn.cursor()
+  cursor.execute("SELECT * FROM employees WHERE ROWNUM <= 10")
+  rows = cursor.fetchall()
+
+Service Levels:
+  _high   — highest priority, limited concurrency (for reporting/batch)
+  _medium — medium priority, moderate concurrency (for applications)
+  _low    — lowest priority, highest concurrency (for background tasks)
+
+
+SECTION 8 — BACKUP & EXPORT
+------------------------------
+
+Export Data Pump (expdp):
+  expdp admin/password@mydb DIRECTORY=DATA_PUMP_DIR DUMPFILE=backup.dmp SCHEMAS=MYSCHEMA
+
+Import Data Pump (impdp):
+  impdp admin/password@mydb DIRECTORY=DATA_PUMP_DIR DUMPFILE=backup.dmp SCHEMAS=MYSCHEMA
+
+Export to CSV (SQLcl or SQL Developer):
+  SET SQLFORMAT CSV
+  SELECT * FROM employees;
+  SPOOL employees.csv
+  /
+  SPOOL OFF

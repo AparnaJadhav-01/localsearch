@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LocalSearch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #0d0f0e;
+    --surface:  #141816;
+    --card:     #1a1e1c;
+    --border:   #2a2f2d;
+    --accent:   #b8f5a0;
+    --accent2:  #5ef0c8;
+    --text:     #e8ede9;
+    --muted:    #668873;
+    --danger:   #ff6b6b;
+    --mono:     'DM Mono', monospace;
+    --sans:     'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* ── Noise texture overlay ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 60px 32px 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 56px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 18px; height: 18px; }
+  .logo-name {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .logo-name span { color: var(--accent); }
+
+  .header-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .stat-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    letter-spacing: 0.04em;
+  }
+  .stat-pill b { color: var(--accent); font-weight: 500; }
+
+  /* ── Reindex button ── */
+  .reindex-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 20px;
+    padding: 4px 12px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: border-color 0.2s, color 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .reindex-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .reindex-btn.spinning .spin-icon { animation: spin 0.8s linear infinite; }
+  .spin-icon { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Search bar ── */
+  .search-wrap {
+    position: relative;
+    margin-bottom: 32px;
+    animation: fadeUp 0.5s 0.08s ease both;
+  }
+  .search-icon {
+    position: absolute;
+    left: 20px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  #search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 300;
+    padding: 18px 20px 18px 54px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    caret-color: var(--accent);
+  }
+  #search-input::placeholder { color: var(--muted); }
+  #search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(184,245,160,0.08);
+  }
+  .search-meta {
+    position: absolute;
+    right: 18px; top: 50%;
+    transform: translateY(-50%);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .kbd {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 6px;
+  }
+  .query-time {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── Filter bar ── */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.5s 0.14s ease both;
+  }
+  .filter-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-right: 4px;
+    letter-spacing: 0.06em;
+  }
+  .filter-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 20px;
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-chip.active {
+    background: rgba(184,245,160,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .sort-select {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 20px;
+    padding: 5px 14px;
+    cursor: pointer;
+    outline: none;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Results header ── */
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    min-height: 22px;
+  }
+  .results-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .results-count b { color: var(--accent2); }
+
+  /* ── Result cards ── */
+  .results-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 22px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    animation: fadeUp 0.3s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+    border-radius: 12px 0 0 12px;
+  }
+  .result-card:hover {
+    border-color: #3a403e;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    transform: translateY(-1px);
+  }
+  .result-card:hover::before { opacity: 1; }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .file-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    border-radius: 5px;
+    padding: 3px 8px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .badge-txt  { background: rgba(94,240,200,0.12); color: var(--accent2); border: 1px solid rgba(94,240,200,0.25); }
+  .badge-md   { background: rgba(184,245,160,0.12); color: var(--accent);  border: 1px solid rgba(184,245,160,0.25); }
+  .badge-pdf  { background: rgba(255,107,107,0.12); color: var(--danger);  border: 1px solid rgba(255,107,107,0.25); }
+  .badge-docx { background: rgba(100,150,255,0.12); color: #8aabff;        border: 1px solid rgba(100,150,255,0.25); }
+
+  .file-name {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .score-bar-wrap {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .score-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .score-bar {
+    width: 52px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .score-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .file-path {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .snippet {
+    font-size: 13px;
+    font-weight: 300;
+    color: #9bada5;
+    line-height: 1.7;
+    border-left: 2px solid var(--border);
+    padding-left: 14px;
+  }
+  .snippet mark {
+    background: rgba(184,245,160,0.2);
+    color: var(--accent);
+    border-radius: 3px;
+    padding: 0 2px;
+    font-weight: 500;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+  }
+  .file-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    gap: 14px;
+  }
+  .open-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .open-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Empty / idle states ── */
+  .state-idle, .state-empty, .state-loading, .state-error {
+    text-align: center;
+    padding: 80px 20px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .state-icon {
+    font-size: 40px;
+    margin-bottom: 20px;
+    display: block;
+    opacity: 0.35;
+    filter: grayscale(1);
+  }
+  .state-title {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .state-sub {
+    font-size: 13px;
+    color: #45534a;
+    line-height: 1.6;
+  }
+
+  /* ── Indexing progress ── */
+  .index-toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all 0.3s ease;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .index-toast.show { opacity: 1; transform: translateY(0); }
+  .toast-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── Search history ── */
+  .history-wrap {
+    margin-bottom: 28px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .history-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    letter-spacing: 0.06em;
+  }
+  .history-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .history-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 20px;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .history-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(12px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="7.5" cy="7.5" r="5" stroke="#b8f5a0" stroke-width="1.5"/>
+          <line x1="11.5" y1="11.5" x2="16" y2="16" stroke="#b8f5a0" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="5" y1="7.5" x2="10" y2="7.5" stroke="#b8f5a0" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="7.5" y1="5" x2="7.5" y2="10" stroke="#b8f5a0" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="logo-name">local<span>Search</span></div>
+    </div>
+    <div class="header-meta">
+      <div class="stat-pill" id="index-stat">indexed <b id="file-count">247</b> files &nbsp;·&nbsp; <b id="word-count">1.2M</b> words</div>
+      <div class="stat-pill" id="updated-stat">last indexed <b id="last-indexed">2 min ago</b></div>
+      <button class="reindex-btn" id="reindex-btn" onclick="triggerReindex()">
+        <span class="spin-icon" id="spin-icon">↻</span> re-index
+      </button>
+    </div>
+  </header>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <span class="search-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <circle cx="7.5" cy="7.5" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+        <line x1="11.8" y1="11.8" x2="16" y2="16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <input type="text" id="search-input" placeholder="search your documents…" autocomplete="off" spellcheck="false"/>
+    <div class="search-meta">
+      <span class="query-time" id="query-time"></span>
+      <span class="kbd">Ctrl+K / ⌘K</span>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <span class="filter-label">TYPE</span>
+    <button class="filter-chip active" data-type="all" onclick="setFilter(this,'all')">all</button>
+    <button class="filter-chip" data-type="md" onclick="setFilter(this,'md')">.md</button>
+    <button class="filter-chip" data-type="txt" onclick="setFilter(this,'txt')">.txt</button>
+    <button class="filter-chip" data-type="pdf" onclick="setFilter(this,'pdf')">.pdf</button>
+    <button class="filter-chip" data-type="docx" onclick="setFilter(this,'docx')">.docx</button>
+    <select class="sort-select" id="sort-select" onchange="renderResults()">
+      <option value="relevance">sort: relevance</option>
+      <option value="name">sort: name</option>
+    </select>
+  </div>
+
+  <!-- Main content area -->
+  <div id="content">
+    <!-- Search history shown on idle -->
+    <div class="history-wrap" id="history-section" style="display:none">
+      <div class="history-label">RECENT SEARCHES</div>
+      <div class="history-chips" id="history-chips"></div>
+    </div>
+
+    <!-- State: idle -->
+    <div class="state-idle" id="state-idle">
+      <span class="state-icon">🗂</span>
+      <div class="state-title">Ready to Search</div>
+      <div class="state-sub">Type to search across all your files.<br>Supports boolean queries like <code style="color:var(--accent);font-family:var(--mono);font-size:12px">python AND flask NOT django</code></div>
+    </div>
+
+    <!-- State: loading -->
+    <div class="state-loading" id="state-loading" style="display:none">
+      <span class="state-icon">⏳</span>
+      <div class="state-title">searching…</div>
+    </div>
+
+    <!-- State: empty -->
+    <div class="state-empty" id="state-empty" style="display:none">
+      <span class="state-icon">🔍</span>
+      <div class="state-title" id="empty-title">no results</div>
+      <div class="state-sub" id="empty-sub">Try different keywords or broaden your search.</div>
+    </div>
+
+    <!-- State: error -->
+    <div class="state-error" id="state-error" style="display:none">
+      <span class="state-icon">⚠️</span>
+      <div class="state-title">backend not running</div>
+      <div class="state-sub">Start the Flask server with <code style="color:var(--accent);font-family:var(--mono);font-size:12px">python app.py</code><br>then refresh this page.</div>
+    </div>
+
+    <!-- Results -->
+    <div>
+      <div class="results-header" id="results-header" style="display:none">
+        <div class="results-count" id="results-count"></div>
+      </div>
+      <div class="results-list" id="results-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Indexing toast -->
+<div class="index-toast" id="index-toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg">indexing your files…</span>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────
+   Config
+───────────────────────────────────────────── */
+const API_BASE = 'http://localhost:5000';
+const DEBOUNCE_MS = 280;
+
+/* ─────────────────────────────────────────────
+   Mock data (used when backend not available)
+───────────────────────────────────────────── */
+const MOCK_RESULTS = [
+  {
+    file: 'flask-notes.md', path: '~/notes/flask-notes.md', ext: 'md', score: 0.94,
+    snippet: 'Flask is a lightweight WSGI web application framework. It is designed to make getting started quick and easy, with the ability to scale up to complex applications.',
+    size: '4.2 KB', modified: '1 hour ago', matches: 7
+  },
+  {
+    file: 'python-cheatsheet.txt', path: '~/docs/python-cheatsheet.txt', ext: 'txt', score: 0.78,
+    snippet: 'Python list comprehensions provide a concise way to create lists. Common applications are to make new lists where each element is the result of some operations.',
+    size: '12.8 KB', modified: 'yesterday', matches: 3
+  },
+  {
+    file: 'project-proposal.pdf', path: '~/projects/search-engine/project-proposal.pdf', ext: 'pdf', score: 0.61,
+    snippet: 'The proposed system will index all local documents and provide a full-text search interface. The backend uses an inverted index with TF-IDF ranking.',
+    size: '218 KB', modified: '3 days ago', matches: 2
+  },
+  {
+    file: 'meeting-notes-q4.docx', path: '~/work/meetings/meeting-notes-q4.docx', ext: 'docx', score: 0.43,
+    snippet: 'Action items discussed: set up local dev environment, build search prototype, review indexing performance and latency benchmarks for the demo.',
+    size: '34 KB', modified: '2 weeks ago', matches: 1
+  },
+  {
+    file: 'algorithms.md', path: '~/study/cs/algorithms.md', ext: 'md', score: 0.38,
+    snippet: 'Binary search operates on a sorted array by repeatedly dividing the search interval in half. TF-IDF extends this concept to ranked document retrieval.',
+    size: '8.9 KB', modified: '5 days ago', matches: 1
+  },
+];
+
+/* ─────────────────────────────────────────────
+   State
+───────────────────────────────────────────── */
+let currentQuery = '';
+let currentFilter = 'all';
+let allResults = [];
+let debounceTimer = null;
+let useMock = false; // flips to true if backend unreachable
+
+/* ─────────────────────────────────────────────
+   Search history (localStorage)
+───────────────────────────────────────────── */
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('ls_history') || '[]'); } catch { return []; }
+}
+function addHistory(q) {
+  if (!q.trim()) return;
+  let h = getHistory().filter(x => x !== q);
+  h.unshift(q);
+  h = h.slice(0, 8);
+  localStorage.setItem('ls_history', JSON.stringify(h));
+}
+function renderHistory() {
+  const h = getHistory();
+  const sec = document.getElementById('history-section');
+  if (!h.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  const chips = document.getElementById('history-chips');
+  chips.innerHTML = h.map(q =>
+    `<button class="history-chip" onclick="fillSearch('${q.replace(/'/g,"\\'")}')">
+      ${escHtml(q)}
+    </button>`
+  ).join('');
+}
+function fillSearch(q) {
+  const inp = document.getElementById('search-input');
+  inp.value = q;
+  inp.dispatchEvent(new Event('input'));
+  inp.focus();
+}
+
+/* ─────────────────────────────────────────────
+   Search
+───────────────────────────────────────────── */
+document.getElementById('search-input').addEventListener('input', e => {
+  const q = e.target.value.trim();
+  clearTimeout(debounceTimer);
+  if (!q) {
+    showIdle();
+    renderHistory();
+    document.getElementById('query-time').textContent = '';
+    return;
+  }
+  showLoading();
+  debounceTimer = setTimeout(() => runSearch(q), DEBOUNCE_MS);
+});
+
+async function runSearch(q) {
+  currentQuery = q;
+  const t0 = performance.now();
+
+  if (useMock) {
+    const filtered = MOCK_RESULTS.filter(r =>
+      r.file.toLowerCase().includes(q.toLowerCase()) ||
+      r.snippet.toLowerCase().includes(q.toLowerCase())
+    );
+    allResults = filtered;
+    addHistory(q);
+    const ms = Math.round(performance.now() - t0);
+    document.getElementById('query-time').textContent = `${ms}ms`;
+    renderResults();
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    allResults = data.results || [];
+    console.log(allResults);
+    addHistory(q);
+    const ms = Math.round(performance.now() - t0);
+    document.getElementById('query-time').textContent = `${ms}ms`;
+    renderResults();
+  } catch {
+    // Backend not running — fall back to mock
+    useMock = true;
+    runSearch(q);
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Render results
+───────────────────────────────────────────── */
+function renderResults() {
+  let results = [...allResults];
+
+  // Filter by type
+  if (currentFilter !== 'all') {
+    results = results.filter(r => r.ext === currentFilter);
+  }
+
+  // Sort
+  const sort = document.getElementById('sort-select').value;
+  if (sort === 'name') results.sort((a,b) => a.file.localeCompare(b.file));
+
+  // Hide all states
+  hideAll();
+
+  const header = document.getElementById('results-header');
+  const list   = document.getElementById('results-list');
+
+  if (!results.length) {
+    showEmpty();
+    return;
+  }
+
+  header.style.display = 'flex';
+  document.getElementById('results-count').innerHTML =
+    `<b>${results.length}</b> result${results.length !== 1 ? 's' : ''} for &ldquo;${escHtml(currentQuery)}&rdquo;`;
+
+  list.innerHTML = results.map((r, i) => resultCard(r, i)).join('');
+}
+
+function resultCard(r, i) {
+  const highlighted = highlightSnippet(r.snippet, currentQuery);
+  const scoreW = Math.round(r.score * 100);
+  const badgeClass = { md:'badge-md', txt:'badge-txt', pdf:'badge-pdf', docx:'badge-docx' }[r.ext] || 'badge-txt';
+
+  return `
+  <div class="result-card" style="animation-delay:${i * 0.04}s" onclick="openFile('${escAttr(r.path)}')">
+    <div class="card-top">
+      <span class="file-badge ${badgeClass}">.${r.ext}</span>
+      <span class="file-name">${escHtml(r.file)}</span>
+      <div class="score-bar-wrap">
+        <span class="score-val">${scoreW}%</span>
+        <div class="score-bar"><div class="score-fill" style="width:${scoreW}%"></div></div>
+      </div>
+    </div>
+    <div class="file-path">${escHtml(r.path)}</div>
+    <div class="snippet">${highlighted}</div>
+    <div class="card-footer">
+      <div class="file-meta">
+        <span>${r.size}</span>
+        <span>${r.modified}</span>
+        <span>${r.matches} match${r.matches !== 1 ? 'es' : ''}</span>
+      </div>
+      <button class="open-btn" onclick="event.stopPropagation(); openFile('${escAttr(r.path)}')">open ↗</button>
+    </div>
+  </div>`;
+}
+
+function highlightSnippet(text, query) {
+  if (!query) return escHtml(text);
+  // highlight each search token (ignore AND/OR/NOT operators)
+  const tokens = query.split(/\s+/).filter(t => !['AND','OR','NOT'].includes(t.toUpperCase()) && t.length > 1);
+  let escaped = escHtml(text);
+  tokens.forEach(tok => {
+    const re = new RegExp(`(${tok.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+    escaped = escaped.replace(re, '<mark>$1</mark>');
+  });
+  return escaped;
+}
+
+/* ─────────────────────────────────────────────
+   Filters
+───────────────────────────────────────────── */
+function setFilter(btn, type) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = type;
+  if (currentQuery) renderResults();
+}
+
+/* ─────────────────────────────────────────────
+   Re-index
+───────────────────────────────────────────── */
+async function triggerReindex() {
+  const btn = document.getElementById('reindex-btn');
+  btn.classList.add('spinning');
+  btn.disabled = true;
+  showToast('indexing your files…');
+
+  if (useMock) {
+    await sleep(2200);
+    document.getElementById('last-indexed').textContent = 'just now';
+    hideToast();
+    btn.classList.remove('spinning');
+    btn.disabled = false;
+    showToast('index complete — 247 files', 2000);
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/index`, { method: 'POST' });
+    const data = await res.json();
+    document.getElementById('file-count').textContent = data.file_count ?? '—';
+    document.getElementById('word-count').textContent = formatCount(data.word_count) ?? '—';
+    document.getElementById('last-indexed').textContent = 'just now';
+    hideToast();
+    showToast(`index complete — ${data.file_count} files`, 2200);
+  } catch {
+    hideToast();
+    showToast('backend offline (running in demo mode)', 2400);
+    useMock = true;
+  } finally {
+    btn.classList.remove('spinning');
+    btn.disabled = false;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Open file
+───────────────────────────────────────────── */
+async function openFile(path) {
+  if (useMock) { showToast(`would open: ${path}`, 2000); return; }
+  try {
+    await fetch(`${API_BASE}/open`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({path}) });
+  } catch { showToast(`cannot open: ${path}`, 2000); }
+}
+
+/* ─────────────────────────────────────────────
+   UI state helpers
+───────────────────────────────────────────── */
+function hideAll() {
+  ['state-idle','state-loading','state-empty','state-error','results-header','history-section'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.getElementById('results-list').innerHTML = '';
+}
+function showIdle() { hideAll(); document.getElementById('state-idle').style.display = 'block'; }
+function showLoading() { hideAll(); document.getElementById('state-loading').style.display = 'block'; }
+function showEmpty() {
+  hideAll();
+  document.getElementById('state-empty').style.display = 'block';
+  document.getElementById('empty-title').textContent = `no results for "${currentQuery}"`;
+}
+function showError() { hideAll(); document.getElementById('state-error').style.display = 'block'; }
+
+/* ─────────────────────────────────────────────
+   Toast
+───────────────────────────────────────────── */
+let toastTimer = null;
+function showToast(msg, autoDismiss) {
+  const t = document.getElementById('index-toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  if (autoDismiss) { clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, autoDismiss); }
+}
+function hideToast() { document.getElementById('index-toast').classList.remove('show'); }
+
+/* ─────────────────────────────────────────────
+   Utils
+───────────────────────────────────────────── */
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s) { return String(s).replace(/'/g,"\\'"); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function formatCount(n) {
+  if (!n) return '—';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return String(n);
+}
+
+/* ─────────────────────────────────────────────
+   Keyboard shortcut — ⌘K / Ctrl+K
+───────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('search-input').focus();
+  }
+});
+
+/* ─────────────────────────────────────────────
+   Init
+───────────────────────────────────────────── */
+renderHistory();
+showIdle();
+document.getElementById('search-input').focus();
+</script>
+</body>
+</html>

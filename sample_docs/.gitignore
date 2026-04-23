@@ -1,0 +1,5 @@
+# .gitignore
+search_index.pkl
+venv/
+__pycache__/
+*.pyc

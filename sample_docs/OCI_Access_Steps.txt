@@ -1,0 +1,180 @@
+Oracle Cloud Infrastructure (OCI) — Access & Setup Guide
+==========================================================
+
+Last Updated: January 2025
+Author: Internal IT / DevOps Team
+
+
+SECTION 1 — INITIAL ACCESS SETUP
+----------------------------------
+
+Step 1: Receive Welcome Email
+  - Check inbox for email from: noreply@notification.oraclecloud.com
+  - Subject: "Your Oracle Cloud Account is Ready"
+  - Email contains: Tenancy name, Username, Temporary password, Sign-in URL
+
+Step 2: First Login
+  - URL format: https://<tenancy-name>.console.oraclecloud.com
+  - Enter username (usually email address)
+  - Enter temporary password from welcome email
+  - You will be prompted to set a new password immediately
+
+Step 3: Set Up MFA (Mandatory)
+  - Go to: Profile (top right) → My Profile → Enable Multi-Factor Authentication
+  - Recommended: Use Oracle Mobile Authenticator app
+  - Scan QR code shown on screen
+  - Enter 6-digit OTP to verify
+  - Save backup codes in a secure location
+
+
+SECTION 2 — NAVIGATING THE OCI CONSOLE
+-----------------------------------------
+
+Main Navigation:
+  - Hamburger menu (top left): access all services
+  - Region selector (top right): switch between regions
+  - Cloud Shell icon: browser-based terminal
+
+Key Services Menu Path:
+  - Compute Instances:     Menu > Compute > Instances
+  - Object Storage:        Menu > Storage > Buckets
+  - Databases:             Menu > Oracle Database > Autonomous Database
+  - Networking (VCN):      Menu > Networking > Virtual Cloud Networks
+  - Identity & Policies:  Menu > Identity & Security > Policies
+  - Monitoring:            Menu > Observability > Monitoring
+
+
+SECTION 3 — API KEY SETUP (for CLI / SDK access)
+--------------------------------------------------
+
+Step 1: Generate API Key in Console
+  - Profile > My Profile > API Keys > Add API Key
+  - Select: Generate API Key Pair
+  - Download Private Key (.pem file) — save to ~/.oci/
+  - Click Add — copy the configuration preview shown
+
+Step 2: Create OCI Config File
+  Create file: ~/.oci/config
+
+  Contents:
+  [DEFAULT]
+  user=ocid1.user.oc1..aaaaaaaaxxx
+  fingerprint=xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx
+  tenancy=ocid1.tenancy.oc1..aaaaaaaaxxx
+  region=ap-mumbai-1
+  key_file=~/.oci/oci_api_key.pem
+
+Step 3: Set File Permissions (Mac/Linux)
+  chmod 600 ~/.oci/oci_api_key.pem
+  chmod 600 ~/.oci/config
+
+Step 4: Test Connection
+  oci iam user get --user-id <your-user-ocid>
+
+
+SECTION 4 — OCI CLI INSTALLATION
+----------------------------------
+
+Windows:
+  1. Download installer from: https://docs.oracle.com/en-us/iaas/Content/API/SDKDocs/cliinstall.htm
+  2. Run PowerShell as Administrator:
+     Set-ExecutionPolicy RemoteSigned
+     powershell -exec bypass -c "iex ((New-Object System.Net.WebClient).DownloadString('https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.ps1'))"
+  3. Restart terminal
+  4. Verify: oci --version
+
+Mac:
+  brew install oci-cli
+
+Linux:
+  bash -c "$(curl -L https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.sh)"
+
+
+SECTION 5 — COMMON OCI CLI COMMANDS
+--------------------------------------
+
+List Compute Instances:
+  oci compute instance list --compartment-id <compartment-ocid>
+
+Start / Stop Instance:
+  oci compute instance action --instance-id <instance-ocid> --action START
+  oci compute instance action --instance-id <instance-ocid> --action STOP
+
+List Object Storage Buckets:
+  oci os bucket list --compartment-id <compartment-ocid> --namespace <namespace>
+
+Upload File to Bucket:
+  oci os object put --bucket-name my-bucket --file ./report.pdf
+
+Download File from Bucket:
+  oci os object get --bucket-name my-bucket --name report.pdf --file ./report.pdf
+
+List Autonomous Databases:
+  oci db autonomous-database list --compartment-id <compartment-ocid>
+
+
+SECTION 6 — COMPARTMENTS & POLICIES
+--------------------------------------
+
+What is a Compartment?
+  Logical container for organizing OCI resources.
+  All resources (compute, storage, DB) live in a compartment.
+  Root compartment = tenancy itself.
+
+Creating a Compartment:
+  Menu > Identity & Security > Compartments > Create Compartment
+  Name: dev-team-resources
+  Parent: root (or another compartment)
+
+Writing a Policy:
+  Allow group Developers to manage all-resources in compartment dev-team-resources
+  Allow group ReadOnly to inspect all-resources in tenancy
+
+Common Policy Verbs (least to most permissive):
+  inspect → read → use → manage
+
+
+SECTION 7 — REGIONS REFERENCE
+--------------------------------
+
+Asia Pacific:
+  ap-mumbai-1       Mumbai, India
+  ap-hyderabad-1    Hyderabad, India
+  ap-singapore-1    Singapore
+  ap-tokyo-1        Tokyo, Japan
+  ap-sydney-1       Sydney, Australia
+
+US:
+  us-ashburn-1      Ashburn, Virginia (default)
+  us-phoenix-1      Phoenix, Arizona
+
+Europe:
+  eu-frankfurt-1    Frankfurt, Germany
+  eu-london-1       London, UK
+
+
+SECTION 8 — TROUBLESHOOTING
+------------------------------
+
+Error: "Authorization failed or requested resource not found"
+  → Check your compartment OCID is correct
+  → Verify your user group has the correct IAM policy
+  → Confirm you are in the right region
+
+Error: "Could not find config file"
+  → Run: oci setup config
+  → Ensure ~/.oci/config exists and is properly formatted
+
+Error: "Invalid private key"
+  → Re-download the .pem key from console
+  → Ensure no extra characters in key file
+  → Check file permissions (600)
+
+MFA Not Working:
+  → Ensure phone time is synced (OTP is time-based)
+  → Try: Settings > General > Date & Time > Set Automatically
+
+Contact Support:
+  OCI Support Portal: https://support.oracle.com
+  Severity 1 (Production Down): 24x7 phone support available
+  Severity 3-4: Submit ticket via console

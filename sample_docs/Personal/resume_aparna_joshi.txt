@@ -1,0 +1,101 @@
+APARNA JOSHI
+Software Engineer — Full Stack | AI & Cloud
+Mumbai, Maharashtra | aparna.joshi@email.com | +91 98765 43210
+LinkedIn: linkedin.com/in/aparnajoshi | GitHub: github.com/aparnajoshi
+
+
+SUMMARY
+-------
+Full-stack software engineer with 4+ years of experience building scalable web
+applications and data-driven systems. Proficient in Python, Flask, JavaScript,
+and Oracle Cloud Infrastructure (OCI). Currently exploring AI/ML integration in
+enterprise applications, with hands-on experience building search engines,
+REST APIs, and cloud-native solutions.
+
+
+SKILLS
+------
+Languages:        Python, JavaScript, SQL, HTML, CSS
+Frameworks:       Flask, React, Node.js, FastAPI
+Databases:        Oracle DB, PostgreSQL, MySQL, MongoDB
+Cloud:            Oracle Cloud Infrastructure (OCI), AWS (basics)
+AI / ML:          LLM APIs (OpenAI, Anthropic Claude), scikit-learn, pandas
+Tools:            Git, Docker, Postman, VS Code, JIRA, Confluence
+OS:               Windows, Linux (Ubuntu)
+
+
+EXPERIENCE
+----------
+
+Software Engineer — Acme Technologies Pvt Ltd, Mumbai
+June 2021 — Present
+
+  - Built and maintained RESTful APIs in Flask serving 50,000+ daily active users
+  - Led Oracle DB migration from on-premises to OCI Autonomous Database
+    reducing infrastructure cost by 40% ($1,100 → $655/month)
+  - Implemented full-text search engine using inverted index and TF-IDF ranking
+    achieving sub-300ms query response time across 1M+ document corpus
+  - Integrated LLM APIs (Claude, GPT-4) for document summarization feature
+    reducing manual review time by 60% for operations team
+  - Wrote Python automation scripts for bulk data processing (100K+ records/day)
+  - Mentored 2 junior engineers and conducted weekly code review sessions
+  - Technologies: Python, Flask, Oracle DB, OCI, React, PostgreSQL, Git
+
+Junior Software Developer — Infosys Ltd, Pune
+July 2019 — May 2021
+
+  - Developed backend modules for banking application using Java Spring Boot
+  - Wrote complex SQL queries and stored procedures in Oracle Database 12c
+  - Participated in Agile sprints, daily standups, and sprint retrospectives
+  - Created automated test cases using JUnit, achieving 78% code coverage
+  - Technologies: Java, Spring Boot, Oracle DB, SQL, REST APIs
+
+
+PROJECTS
+--------
+
+LocalSearch — Local File Search Engine
+  - Built full-text search engine indexing .txt, .md, .pdf, .docx files
+  - Implemented TF-IDF ranking from scratch with boolean query support (AND/OR/NOT)
+  - Flask REST API backend + vanilla JS frontend
+  - Auto re-indexing using watchdog file system monitor
+  - Stack: Python, Flask, pdfplumber, python-docx
+  GitHub: github.com/aparnajoshi/localsearch
+
+AI Document Q&A (POC)
+  - RAG pipeline: upload PDF → chunk → embed → store in vector DB → query
+  - Used Anthropic Claude API for answer generation
+  - Frontend: React | Backend: FastAPI | Vector DB: ChromaDB
+  - Stack: Python, FastAPI, React, Claude API, ChromaDB
+
+Expense Tracker Dashboard
+  - Personal finance dashboard with charts and budget alerts
+  - Stack: React, Node.js, PostgreSQL, Chart.js
+
+
+EDUCATION
+---------
+
+Bachelor of Engineering — Computer Science
+University of Mumbai | 2015 — 2019 | CGPA: 8.4 / 10
+
+Relevant Coursework: Data Structures, Algorithms, Database Management Systems,
+Operating Systems, Computer Networks, Software Engineering
+
+
+CERTIFICATIONS
+--------------
+
+- Oracle Cloud Infrastructure Foundations Associate (2024)
+- Oracle Cloud Infrastructure AI Foundations (2024)
+- Python for Everybody — Coursera / University of Michigan (2022)
+- AWS Cloud Practitioner (in progress)
+
+
+ACHIEVEMENTS
+------------
+
+- Best Performer Award — Acme Technologies Q3 2023
+- Hackathon Winner — InternalHack 2022 (AI category)
+  Built a document classification tool using NLP that auto-routes support tickets
+- Open source contributor — minor PRs to pdfplumber and Flask-CORS repos
