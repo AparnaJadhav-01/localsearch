@@ -154,10 +154,12 @@ if __name__ == "__main__":
     print(f"  Indexing roots: {ROOTS}")
     print(f"  Index file:     {INDEX_PATH}\n")
 
-    # Build if: no saved index exists, OR saved index has 0 files (was empty/corrupt)
+    # Build if: no saved index exists, OR saved index has 0 files (was empty/corrupt) 
+    IS_PRODUCTION = os.environ.get("RENDER", False)  # Render sets this automatically
+
     stats = indexer.stats()
-    if not indexer.is_loaded() or stats["file_count"] == 0:
-        print("  Building index now — this may take a moment...")
+    if IS_PRODUCTION or not indexer.is_loaded() or stats["file_count"] == 0:
+        print("  Building fresh index...")
         indexer.build()
         print("  Done.\n")
     else:
